@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DropSense - Smart Price Tracking</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="landing-theme">
+
+    <!-- Splash Screen -->
+    <div id="splash-screen" class="splash-screen">
+        <div class="revolving-circle"></div>
+        <p class="splash-text">Wait a sec...</p>
+    </div>
+
+    <div class="background-effects">
+        <div class="glow-orb orb-1 landing-orb"></div>
+        <div class="glow-orb orb-2 landing-orb"></div>
+        <div class="glow-orb orb-3 landing-orb"></div>
+    </div>
+
+    <div class="container">
+        <header class="header">
+            <h1 class="logo">Drop<span class="highlight">Sense</span></h1>
+            <p class="subtitle">Intelligent Price Tracking for the Modern Shopper.</p>
+        </header>
+
+        <main class="main-content dashboard-grid">
+            <div class="glass-panel stat-card">
+                <div class="stat-icon users-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                </div>
+                <h3>Users Currently Using</h3>
+                <div class="stat-value" id="live-users">1,432</div>
+                <div class="stat-trend positive">+12% this hour</div>
+            </div>
+
+            <div class="glass-panel stat-card">
+                <div class="stat-icon globe-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                </div>
+                <h3>Top Active Countries</h3>
+                <ul class="country-list">
+                    <li><span class="flag">🇺🇸</span> USA <span class="bar"><span class="fill" style="width: 80%"></span></span></li>
+                    <li><span class="flag">🇮🇳</span> India <span class="bar"><span class="fill" style="width: 65%"></span></span></li>
+                    <li><span class="flag">🇬🇧</span> UK <span class="bar"><span class="fill" style="width: 45%"></span></span></li>
+                </ul>
+            </div>
+            
+            <div class="action-panel">
+                <a href="/sense" class="btn-large-glow">
+                    <span>Let's Sense!</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </a>
+            </div>
+        </main>
+    </div>
+
+    <!-- Javascript -->
+    <script>
+        // Splash Screen Logic
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const splashScreen = document.getElementById('splash-screen');
+                splashScreen.style.opacity = '0';
+                setTimeout(() => {
+                    splashScreen.style.display = 'none';
+                }, 500); // Wait for transition to finish
+            }, 1500); // Show splash for 1.5 seconds
+
+            // Dashboard Live Users Mock Animation
+            const liveUsers = document.getElementById('live-users');
+            if (liveUsers) {
+                setInterval(() => {
+                    let current = parseInt(liveUsers.innerText.replace(',', ''));
+                    let change = Math.floor(Math.random() * 5) - 2; // -2 to +2
+                    let newValue = current + change;
+                    liveUsers.innerText = newValue.toLocaleString();
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>

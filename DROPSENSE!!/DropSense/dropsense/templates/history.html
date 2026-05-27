@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Price History - {{ product.title }}</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="landing-theme">
+
+    <div class="background-effects">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+
+    <div class="container py-8">
+        <!-- Navigation Header -->
+        <header class="header flex justify-between align-center mb-6" style="text-align: left; display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h1 class="logo clickable" onclick="window.location.href='/sense'" style="margin-bottom: 0;">Drop<span class="highlight">Sense</span></h1>
+            <div class="flex align-center gap-4">
+                <div class="currency-selector flex align-center gap-2">
+                    <span class="text-sm text-muted font-medium">Currency:</span>
+                    <select onchange="location = this.value;" class="currency-dropdown glass-select">
+                        <option value="/set-currency/USD" {% if session.get('currency', 'USD') == 'USD' %}selected{% endif %}>USD ($)</option>
+                        <option value="/set-currency/INR" {% if session.get('currency', 'USD') == 'INR' %}selected{% endif %}>INR (₹)</option>
+                        <option value="/set-currency/EUR" {% if session.get('currency', 'USD') == 'EUR' %}selected{% endif %}>EUR (€)</option>
+                        <option value="/set-currency/GBP" {% if session.get('currency', 'USD') == 'GBP' %}selected{% endif %}>GBP (£)</option>
+                    </select>
+                </div>
+                <a href="/sense" class="btn-secondary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                    Dashboard
+                </a>
+                <a href="/product/{{ product.id }}" class="btn-secondary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    Product Details
+                </a>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- Title Header Card -->
+            <div class="glass-panel p-6 mb-8 flex justify-between align-center history-product-banner">
+                <div class="flex align-center gap-4">
+                    <img src="{{ product.image_url }}" alt="{{ product.title }}" class="history-banner-thumb">
+                    <div>
+                        <span class="badge badge-category mb-1 block width-fit">{{ product.category.capitalize() }}</span>
+                        <h2 class="history-product-title">{{ product.title }}</h2>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <span class="text-muted block text-sm">Active Price</span>
+                    <span class="price-value text-neon-green font-extrabold">{{ product.current_price | format_price }}</span>
+                </div>
+            </div>
+
+            <!-- Stats Analytics Grid -->
+            <div class="grid grid-cols-4 gap-6 mb-8 stats-dashboard-grid">
+                <div class="glass-panel p-5 stat-card">
+                    <h3 class="label text-muted mb-2">Highest Recorded Price</h3>
+                    <div class="stat-value text-red-glow font-bold">{{ highest | format_price }}</div>
+                    <span class="stat-trend text-danger">Peak price level</span>
+                </div>
+
+                <div class="glass-panel p-5 stat-card">
+                    <h3 class="label text-muted mb-2">Lowest Recorded Price</h3>
+                    <div class="stat-value text-green-glow font-bold">{{ lowest | format_price }}</div>
+                    <span class="stat-trend text-success">Target price level</span>
+                </div>
+
+                <div class="glass-panel p-5 stat-card">
+                    <h3 class="label text-muted mb-2">Net Pricing Drop</h3>
+                    <div class="stat-value text-neon-blue font-bold">{{ net_savings | format_price }}</div>
+                    <span class="stat-trend positive font-semibold">+{{ savings_pct }}% overall drop</span>
+                </div>
+
+                <div class="glass-panel p-5 stat-card flex align-center justify-between pointer-events-none">
+                    <div class="flex flex-column">
+                        <h3 class="label text-muted mb-2">Smart Buy Score</h3>
+                        <div class="stat-value text-neon-purple font-extrabold">{{ score }}/100</div>
+                    </div>
+                    <div class="score-circle-outer">
+                        <svg viewBox="0 0 36 36" class="circular-chart purple">
+                            <path class="circle-bg"
+                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                            />
+                            <path class="circle"
+                                stroke-dasharray="{{ score }}, 100"
+                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                            />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recommendation Alert Panel -->
+            <div class="glass-panel p-6 mb-8 flex align-center gap-4 border-left-neon-purple buy-alert-container">
+                <div class="alert-icon-wrapper p-3 glass-subpanel flex align-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white mb-1">Pricing Diagnostic Signal</h4>
+                    <p class="text-secondary text-sm leading-relaxed">{{ recommendation }}</p>
+                </div>
+            </div>
+
+            <!-- Main Interactive Chart Card -->
+            <div class="glass-panel p-8 mb-8">
+                <h3 class="section-title mb-6 flex align-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 text-neon-blue"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    Price History Analysis Line Graph
+                </h3>
+                
+                <div class="chart-wrapper" style="position: relative; height: 350px;">
+                    <canvas id="priceHistoryChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Detailed History Data Table -->
+            <div class="glass-panel p-8">
+                <h3 class="section-title mb-6 flex align-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 text-neon-purple"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    Raw Price Point Records
+                </h3>
+                
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date Recorded</th>
+                                <th>Price</th>
+                                <th>Variance from Peak</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pt in history_points | reverse %}
+                            <tr>
+                                <td class="font-semibold text-white">{{ pt.date_recorded.strftime('%b %d, %Y - %I:%M %p') }}</td>
+                                <td class="font-bold text-neon-green">{{ pt.price | format_price }}</td>
+                                <td class="text-muted">
+                                    {% if highest > pt.price %}
+                                    <span class="text-neon-blue">-{{ (highest - pt.price) | format_price }}</span>
+                                    {% else %}
+                                    <span class="text-muted">Peak Price</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if pt.price == lowest %}
+                                    <span class="badge badge-success">Lowest price</span>
+                                    {% elif pt.price == highest %}
+                                    <span class="badge badge-danger">Peak price</span>
+                                    {% else %}
+                                    <span class="badge badge-stable">Stable</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Chart.js Render Script -->
+    <script>
+        const ctx = document.getElementById('priceHistoryChart').getContext('2d');
+        
+        const activeCurrency = "{{ session.get('currency', 'USD') }}";
+        const rates = {
+            "USD": ["$", 1.0],
+            "INR": ["₹", 83.0],
+            "EUR": ["€", 0.92],
+            "GBP": ["£", 0.79]
+        };
+        const [symbol, rate] = rates[activeCurrency] || ["$", 1.0];
+
+        // Define data extracted from Flask
+        const dates = [
+            {% for pt in history_points %}
+                "{{ pt.date_recorded.strftime('%b %d') }}",
+            {% endfor %}
+        ];
+        
+        const rawPrices = [
+            {% for pt in history_points %}
+                {{ pt.price }},
+            {% endfor %}
+        ];
+        const prices = rawPrices.map(p => p * rate);
+
+        // Create sleek dark neon gradient
+        const priceGradient = ctx.createLinearGradient(0, 0, 0, 300);
+        priceGradient.addColorStop(0, 'rgba(167, 139, 250, 0.4)');
+        priceGradient.addColorStop(1, 'rgba(167, 139, 250, 0.0)');
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: dates,
+                datasets: [{
+                    label: 'Price (' + symbol + ')',
+                    data: prices,
+                    borderColor: '#a78bfa',
+                    borderWidth: 3,
+                    backgroundColor: priceGradient,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#c084fc',
+                    pointBorderColor: '#1e1b4b',
+                    pointBorderWidth: 2,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    shadowColor: 'rgba(167, 139, 250, 0.5)',
+                    shadowBlur: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                        titleColor: '#fff',
+                        bodyColor: '#a78bfa',
+                        borderColor: 'rgba(167, 139, 250, 0.3)',
+                        borderWidth: 1,
+                        padding: 12,
+                        displayColors: false,
+                        callbacks: {
+                            label: function(context) {
+                                return `${symbol}${context.raw.toFixed(2)}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)',
+                            borderColor: 'transparent'
+                        },
+                        ticks: {
+                            color: 'rgba(255, 255, 255, 0.6)',
+                            font: {
+                                family: 'Outfit',
+                                size: 12
+                            }
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)',
+                            borderColor: 'transparent'
+                        },
+                        ticks: {
+                            color: 'rgba(255, 255, 255, 0.6)',
+                            font: {
+                                family: 'Outfit',
+                                size: 12
+                            },
+                            callback: function(value) {
+                                return symbol + value.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

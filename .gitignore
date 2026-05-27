@@ -1,0 +1,24 @@
+# Python environment folders
+DropSense/venv/
+DropSense/venv_old/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Flask local instance and database
+DropSense/dropsense/instance/
+*.db
+*.sqlite3
+
+# Local configuration and secrets
+DropSense/config.py
+DropSense/dropsense/config.py
+.env
+.env.*
+
+# Editor and system files
+.DS_Store
+Thumbs.db

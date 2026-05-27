@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DropSense - {{ product.title }}</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="landing-theme">
+
+    <div class="background-effects">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+
+    <div class="container py-8">
+        <!-- Navigation Header -->
+        <header class="header flex justify-between align-center mb-6">
+            <h1 class="logo clickable" onclick="window.location.href='/sense'">Drop<span class="highlight">Sense</span></h1>
+            <div class="flex align-center gap-4">
+                <div class="currency-selector flex align-center gap-2">
+                    <span class="text-sm text-muted font-medium">Currency:</span>
+                    <select onchange="location = this.value;" class="currency-dropdown glass-select">
+                        <option value="/set-currency/USD" {% if session.get('currency', 'USD') == 'USD' %}selected{% endif %}>USD ($)</option>
+                        <option value="/set-currency/INR" {% if session.get('currency', 'USD') == 'INR' %}selected{% endif %}>INR (₹)</option>
+                        <option value="/set-currency/EUR" {% if session.get('currency', 'USD') == 'EUR' %}selected{% endif %}>EUR (€)</option>
+                        <option value="/set-currency/GBP" {% if session.get('currency', 'USD') == 'GBP' %}selected{% endif %}>GBP (£)</option>
+                    </select>
+                </div>
+                <a href="/sense" class="btn-secondary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                    Dashboard
+                </a>
+                <a href="/product/{{ product.id }}/history" class="btn-glow">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    Price History
+                </a>
+            </div>
+        </header>
+
+        <!-- Product Main Card -->
+        <main class="main-content">
+            <div class="glass-panel p-8 grid grid-cols-2 gap-8 product-detail-grid">
+                
+                <!-- Left Column: Image Gallery -->
+                <div class="flex flex-column gap-4" style="width: 100%;">
+                    <div class="product-image-container flex align-center justify-center p-4 glass-subpanel" style="height: 380px; position: relative;">
+                        <img id="featured-image" src="{{ product.image_url }}" alt="{{ product.title }}" class="product-featured-img" style="max-height: 100%; max-width: 100%; object-fit: contain; transition: all 0.3s;">
+                    </div>
+                    {% if additional_images_list and additional_images_list | length > 1 %}
+                    <div class="flex gap-2 justify-center" style="overflow-x: auto; padding-bottom: 5px;">
+                        {% for img in additional_images_list %}
+                        <div class="thumbnail-item glass-subpanel p-1 clickable" 
+                             onclick="setFeaturedImage(this, '{{ img }}')" 
+                             style="width: 70px; height: 70px; border-radius: 6px; border: 1px solid {% if img == product.image_url %}#3b82f6{% else %}rgba(255,255,255,0.1){% endif %}; cursor: pointer; transition: all 0.2s; opacity: {% if img == product.image_url %}1{% else %}0.6{% endif %}; background: rgba(255,255,255,0.02);"
+                             onmouseenter="if(this.style.opacity != '1') this.style.opacity = '0.9'" 
+                             onmouseleave="if(this.style.opacity != '1') this.style.opacity = '0.6'">
+                            <img src="{{ img }}" style="width: 100%; height: 100%; object-fit: contain; border-radius: 4px;">
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <script>
+                        function setFeaturedImage(el, src) {
+                            document.getElementById('featured-image').style.opacity = '0';
+                            setTimeout(() => {
+                                document.getElementById('featured-image').src = src;
+                                document.getElementById('featured-image').style.opacity = '1';
+                            }, 150);
+                            
+                            document.querySelectorAll('.thumbnail-item').forEach(item => {
+                                item.style.borderColor = 'rgba(255,255,255,0.1)';
+                                item.style.opacity = '0.6';
+                            });
+                            el.style.borderColor = '#3b82f6';
+                            el.style.opacity = '1';
+                        }
+                    </script>
+                    {% endif %}
+                </div>
+                
+                <!-- Right Column: Product Meta Details -->
+                <div class="product-info-container flex flex-column justify-between">
+                    <div>
+                        <div class="flex justify-between align-center mb-2">
+                            <span class="badge badge-category">{{ product.category.capitalize() }}</span>
+                            <span class="badge badge-store">{{ store_rights.name }}</span>
+                        </div>
+                        
+                        <h2 class="product-title mb-4">{{ product.title }}</h2>
+                        
+                        <div class="price-box flex align-baseline gap-4 mb-6">
+                            <div class="flex flex-column">
+                                <span class="label text-muted">Current Price</span>
+                                <span class="price-value">{{ product.current_price | format_price }}</span>
+                            </div>
+                            {% if product.original_price and product.original_price > product.current_price %}
+                            <div class="flex flex-column">
+                                <span class="label text-muted">Original Price</span>
+                                <span class="price-original">{{ product.original_price | format_price }}</span>
+                            </div>
+                            <span class="price-saving-badge">
+                                Save {{ "%.0f" | format(((product.original_price - product.current_price) / product.original_price * 100)) }}%
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Info Grid -->
+                        <div class="info-grid grid grid-cols-2 gap-4 mb-6">
+                            <div class="glass-subpanel p-3">
+                                <span class="label text-muted block mb-1">Date Added</span>
+                                <span class="value-highlight font-semibold">{{ product.date_added.strftime('%b %d, %Y') }}</span>
+                            </div>
+                            <div class="glass-subpanel p-3">
+                                <span class="label text-muted block mb-1">Tracked By</span>
+                                <span class="value-highlight font-semibold">@{{ product.user.username }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CTA Buttons -->
+                    <div class="flex gap-4">
+                        <a href="{{ product.url }}" target="_blank" class="btn-glow flex-1 justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                            View Original Store Link
+                        </a>
+                        <a href="/delete-product/{{ product.id }}" class="btn-danger p-3" title="Stop Tracking">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs Section -->
+            <div class="glass-panel p-8 mt-8">
+                <!-- Tab Headers -->
+                <div class="flex border-b border-muted mb-6 tab-headers-container">
+                    <button class="tab-header active" onclick="switchTab(event, 'tab-overview')">Product Overview</button>
+                    <button class="tab-header" onclick="switchTab(event, 'tab-alternatives')">Internet Comparisons & Deals</button>
+                    <button class="tab-header" onclick="switchTab(event, 'tab-rights')">Consumer Rights & Shipping</button>
+                </div>
+
+                <!-- Tab Contents -->
+                <div class="tab-content active" id="tab-overview">
+                    <h3 class="mb-3 text-neon-blue font-semibold">Description</h3>
+                    <p class="text-secondary leading-relaxed mb-6">{{ product.description }}</p>
+                    
+                    <h3 class="mb-3 text-neon-blue font-semibold">Pricing Insights</h3>
+                    <ul class="bullet-list">
+                        <li>Historical analysis indicates potential price drop frequencies of 15-20 days.</li>
+                        <li>Initial tracked price: <strong>{{ (product.original_price or product.current_price) | format_price }}</strong></li>
+                        <li>Target saving alert limit: <strong>{{ (product.current_price * 0.90) | format_price }}</strong> (10% drop recommended check).</li>
+                    </ul>
+                </div>
+
+                <div class="tab-content" id="tab-alternatives">
+                    <h3 class="mb-3 text-neon-purple font-semibold">Global Internet Price Match Comparisons</h3>
+                    <p class="text-secondary leading-relaxed mb-6">Scanning major digital storefronts in real-time. Here are active listings discovered across the web for <strong>"{{ product.title }}"</strong>, sorted from lowest to highest price:</p>
+                    
+                    {% if not alternatives %}
+                    <div class="glass-subpanel p-8 text-center flex flex-column align-center justify-center" style="border-color: rgba(239, 68, 68, 0.2); background: rgba(239, 68, 68, 0.02); border-radius: 12px; margin-bottom: 2rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="mb-4"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                        <h4 class="font-bold text-white mb-2" style="font-size: 1.2rem;">No Active Competitor Listings Found</h4>
+                        <p class="text-muted text-sm" style="max-width: 450px;">Our price scanner crawled the entire web but could not discover any other active listings for this product at this moment. You are likely viewing the single primary supplier.</p>
+                    </div>
+                    {% else %}
+                    
+                    <!-- Price History Chart Container -->
+                    {% if competitor_history_list and competitor_history_list | length > 0 %}
+                    <div class="glass-subpanel p-6 mb-8" style="border-radius: 12px; background: rgba(255,255,255,0.01);">
+                        <h4 class="font-semibold text-white mb-4 flex align-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                            Competitor Price Tracking Trends
+                        </h4>
+                        <div style="position: relative; height: 280px; width: 100%;">
+                            <canvas id="competitorHistoryChart"></canvas>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="flex flex-column gap-4">
+                        {% for alt in alternatives %}
+                        <div class="glass-subpanel p-4 flex justify-between align-center" style="{% if loop.first %}border-color: #10b981; box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);{% endif %}">
+                            <div class="flex align-center gap-4">
+                                <div class="store-badge-icon flex align-center justify-center font-bold text-sm" style="width: 48px; height: 48px; border-radius: 8px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff;">
+                                    {{ alt.store[:2].upper() }}
+                                </div>
+                                <div class="flex align-center justify-between" style="width: 100%;">
+                                    <div class="flex flex-column">
+                                        <h4 class="font-bold text-white mb-1" style="max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                            {{ alt.title }}
+                                        </h4>
+                                        <div class="flex align-center gap-2">
+                                            <span class="badge badge-store text-xs" style="background: rgba(168, 85, 247, 0.1); border-color: rgba(168, 85, 247, 0.2); color: #c084fc;">{{ alt.store }}</span>
+                                            {% if loop.first %}
+                                            <span class="badge badge-category text-xs" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.25); color: #34d399; font-weight: bold;">Lowest Price</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex align-center gap-6">
+                                <div class="text-right">
+                                    <span class="alt-price block font-bold text-neon-green" style="font-size: 1.25rem;">{{ alt.price | format_price }}</span>
+                                    <span class="alt-saving text-xs text-muted font-medium">
+                                        {% if alt.price < product.current_price %}
+                                        Save {{ "%.0f" | format((product.current_price - alt.price) / product.current_price * 100) }}% vs Tracked Price!
+                                        {% else %}
+                                        Competitive Price
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <a href="{{ alt.url }}" target="_blank" class="btn-glow text-xs py-2 px-4 flex align-center justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                                    Buy Now
+                                </a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    {% if competitor_history_list and competitor_history_list | length > 0 %}
+                    <!-- Chart.js Library -->
+                    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+                    <script>
+                        document.addEventListener("DOMContentLoaded", function() {
+                            const rawHistory = {{ competitor_history_list | tojson }};
+                            
+                            // Format dates for labels
+                            const labels = rawHistory.map(entry => {
+                                const d = new Date(entry.date);
+                                return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                            });
+                            
+                            // Extract unique stores
+                            const stores = new Set();
+                            rawHistory.forEach(entry => {
+                                entry.prices.forEach(p => stores.add(p.store));
+                            });
+                            
+                            // Currency rate and symbol from session selection for visual alignment!
+                            const currencySymbol = "{% if session.get('currency', 'USD') == 'INR' %}₹{% elif session.get('currency', 'USD') == 'EUR' %}€{% elif session.get('currency', 'USD') == 'GBP' %}£{% else %}${% endif %}";
+                            const currencyRate = parseFloat("{% if session.get('currency', 'USD') == 'INR' %}83.0{% elif session.get('currency', 'USD') == 'EUR' %}0.92{% elif session.get('currency', 'USD') == 'GBP' %}0.79{% else %}1.0{% endif %}");
+                            
+                            // Build dataset per store
+                            const datasets = [];
+                            const colors = [
+                                '#3b82f6', // Blue
+                                '#a855f7', // Purple
+                                '#10b981', // Green
+                                '#f97316', // Orange
+                                '#ef4444', // Red
+                                '#ec4899'  // Pink
+                            ];
+                            
+                            let colorIdx = 0;
+                            stores.forEach(store => {
+                                const data = rawHistory.map(entry => {
+                                    const match = entry.prices.find(p => p.store === store);
+                                    return match ? (match.price * currencyRate) : null;
+                                });
+                                
+                                datasets.push({
+                                    label: store,
+                                    data: data,
+                                    borderColor: colors[colorIdx % colors.length],
+                                    backgroundColor: colors[colorIdx % colors.length] + '1A', // transparent fill
+                                    borderWidth: 2,
+                                    tension: 0.3,
+                                    spanGaps: true,
+                                    pointBackgroundColor: colors[colorIdx % colors.length],
+                                    pointHoverRadius: 6
+                                });
+                                colorIdx++;
+                            });
+                            
+                            const ctx = document.getElementById('competitorHistoryChart').getContext('2d');
+                            new Chart(ctx, {
+                                type: 'line',
+                                data: {
+                                    labels: labels,
+                                    datasets: datasets
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: {
+                                        legend: {
+                                            labels: {
+                                                color: '#9ca3af',
+                                                font: {
+                                                    family: 'Outfit',
+                                                    size: 11
+                                                }
+                                            }
+                                        },
+                                        tooltip: {
+                                            callbacks: {
+                                                label: function(context) {
+                                                    let label = context.dataset.label || '';
+                                                    if (label) {
+                                                        label += ': ';
+                                                    }
+                                                    if (context.parsed.y !== null) {
+                                                        label += currencySymbol + context.parsed.y.toFixed(2);
+                                                    }
+                                                    return label;
+                                                }
+                                            }
+                                        }
+                                    },
+                                    scales: {
+                                        x: {
+                                            grid: {
+                                                color: 'rgba(255,255,255,0.03)'
+                                            },
+                                            ticks: {
+                                                color: '#6b7280',
+                                                font: {
+                                                    family: 'Outfit',
+                                                    size: 10
+                                                }
+                                            }
+                                        },
+                                        y: {
+                                            grid: {
+                                                color: 'rgba(255,255,255,0.03)'
+                                            },
+                                            ticks: {
+                                                color: '#6b7280',
+                                                font: {
+                                                    family: 'Outfit',
+                                                    size: 10
+                                                },
+                                                callback: function(value) {
+                                                    return currencySymbol + value.toFixed(2);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            });
+                        });
+                    </script>
+                    {% endif %}
+                </div>
+
+                <div class="tab-content" id="tab-rights">
+                    <h3 class="mb-3 text-neon-green font-semibold">Purchasing Rights & Assurances</h3>
+                    <p class="text-secondary leading-relaxed mb-6">Understanding store policies is key to shopping safely. Here are policies verified for **{{ store_rights.name }}**:</p>
+                    
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="glass-subpanel p-4">
+                            <h4 class="font-semibold text-white mb-2 flex align-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 text-neon-blue"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                Buyer Protections
+                            </h4>
+                            <p class="text-muted text-sm">{{ store_rights.rights }}</p>
+                        </div>
+                        <div class="glass-subpanel p-4">
+                            <h4 class="font-semibold text-white mb-2 flex align-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 text-neon-purple"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                                Returns & Refunds
+                            </h4>
+                            <p class="text-muted text-sm">{{ store_rights.policy }}</p>
+                        </div>
+                        <div class="glass-subpanel p-4">
+                            <h4 class="font-semibold text-white mb-2 flex align-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 text-neon-green"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                                Shipping Protections
+                            </h4>
+                            <p class="text-muted text-sm">{{ store_rights.shipping }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Tab Switch Logic -->
+    <script>
+        function switchTab(evt, tabId) {
+            // Hide all tab contents
+            const contents = document.getElementsByClassName("tab-content");
+            for (let i = 0; i < contents.length; i++) {
+                contents[i].classList.remove("active");
+            }
+
+            // Remove active class from all tab headers
+            const headers = document.getElementsByClassName("tab-header");
+            for (let i = 0; i < headers.length; i++) {
+                headers[i].classList.remove("active");
+            }
+
+            // Show current tab content and mark button active
+            document.getElementById(tabId).classList.add("active");
+            evt.currentTarget.classList.add("active");
+        }
+    </script>
+</body>
+</html>

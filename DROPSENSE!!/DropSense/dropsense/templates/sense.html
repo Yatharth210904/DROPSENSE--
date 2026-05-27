@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DropSense - Smart Price Tracking</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- Splash Screen -->
+    <div id="splash-screen" class="splash-screen">
+        <div class="revolving-circle"></div>
+        <p class="splash-text">Wait a sec...</p>
+    </div>
+
+    <div class="background-effects">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+
+    <div class="container">
+        <header class="header flex justify-between align-center mb-6" style="text-align: left; display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <div class="flex flex-column" style="align-items: flex-start;">
+                <h1 class="logo" style="margin-bottom: 0;">Drop<span class="highlight">Sense</span></h1>
+                <p class="subtitle">Intelligent Price Tracking for the Modern Shopper.</p>
+            </div>
+            <div class="currency-selector flex align-center gap-2">
+                <span class="text-sm text-muted font-medium">Currency:</span>
+                <select onchange="location = this.value;" class="currency-dropdown glass-select">
+                    <option value="/set-currency/USD" {% if session.get('currency', 'USD') == 'USD' %}selected{% endif %}>USD ($)</option>
+                    <option value="/set-currency/INR" {% if session.get('currency', 'USD') == 'INR' %}selected{% endif %}>INR (₹)</option>
+                    <option value="/set-currency/EUR" {% if session.get('currency', 'USD') == 'EUR' %}selected{% endif %}>EUR (€)</option>
+                    <option value="/set-currency/GBP" {% if session.get('currency', 'USD') == 'GBP' %}selected{% endif %}>GBP (£)</option>
+                </select>
+            </div>
+        </header>
+
+        {% if user %}
+        <div class="user-banner">
+            <span class="greeting">
+                <span class="avatar-glow">👤</span> 
+                Welcome back, <strong>{{ user }}</strong> 
+                {% if email %}<span class="email-muted">({{ email }})</span>{% endif %}
+                {% if is_admin %}<span class="badge-admin">Admin Space</span>{% endif %}
+            </span>
+            <a href="/logout" class="btn-logout">Logout</a>
+        </div>
+        <main class="main-content">
+            <div class="glass-panel form-panel">
+                <form method="POST" class="track-form">
+                    <div class="input-group">
+                        <select name="category" class="category-select">
+                            <option value="all">All Items</option>
+                            <option value="electronics">Electronics</option>
+                            <option value="fashion">Fashion</option>
+                            <option value="appliances">Appliances</option>
+                            <option value="other">Other</option>
+                        </select>
+                        <div class="input-divider"></div>
+                        <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                        <input type="url" name="url" placeholder="Paste product URL..." required autocomplete="off">
+                        <button type="submit" class="btn-track">
+                            <span>Track Price</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            {% if product_data %}
+            <div class="glass-panel product-overview">
+                <div class="product-gallery">
+                    <img id="main-product-img" src="{{ product_data.images[0] }}" alt="Product Image" class="main-img">
+                    <div class="thumbnail-list">
+                        {% for img in product_data.images %}
+                        <img src="{{ img }}" alt="Thumbnail" class="thumbnail" onclick="document.getElementById('main-product-img').src = this.src;">
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="product-details" id="product-details-container" data-baseprice="{{ product_data.base_price }}">
+                    <div class="product-header">
+                        <h2>{{ product_data.title }}</h2>
+                        <span class="badge source-badge">{{ product_data.source }}</span>
+                    </div>
+
+                    <div class="product-meta">
+                        <span class="rating">⭐ {{ product_data.rating }} ({{ product_data.reviews }})</span>
+                        <span class="seller">Seller: <strong>{{ product_data.seller }}</strong></span>
+                    </div>
+                    <p class="product-desc">{{ product_data.description }}</p>
+
+                    <div class="variant-section">
+                        <h4>Select Storage</h4>
+                        <div class="chip-group" id="storage-options">
+                            {% for opt in product_data.storage_options %}
+                            <span class="chip {% if loop.first %}active{% endif %}" data-offset="{{ opt.price_offset }}">{{ opt.name }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="variant-section">
+                        <h4>Select Color</h4>
+                        <div class="chip-group color-options" id="color-options">
+                            {% for opt in product_data.color_options %}
+                            <span class="color-chip {% if loop.first %}active{% endif %}" data-offset="{{ opt.price_offset }}" title="{{ opt.name }}">
+                                <span class="color-swatch" style="background-color: {{ opt.color_hex }};"></span>
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <span class="metric-title">Current Price</span>
+                            <span class="metric-value" id="current-price-val">$0</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-title">Resale Value</span>
+                            <span class="metric-value" id="resale-price-val">$0</span>
+                        </div>
+                        <div class="metric-card drop-card">
+                            <span class="metric-title">Projected Drop</span>
+                            <span class="metric-value drop-value" id="future-drop-val">$0</span>
+                            <span class="metric-sub">as new models emerge</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                // Dynamic Pricing Logic with session currency support
+                document.addEventListener('DOMContentLoaded', () => {
+                    const container = document.getElementById('product-details-container');
+                    if (!container) return;
+                    
+                    const basePrice = parseInt(container.getAttribute('data-baseprice'));
+                    
+                    const activeCurrency = "{{ session.get('currency', 'USD') }}";
+                    const rates = {
+                        "USD": ["$", 1.0],
+                        "INR": ["₹", 83.0],
+                        "EUR": ["€", 0.92],
+                        "GBP": ["£", 0.79]
+                    };
+                    const [symbol, rate] = rates[activeCurrency] || ["$", 1.0];
+                    
+                    const storageChips = document.querySelectorAll('#storage-options .chip');
+                    const colorChips = document.querySelectorAll('#color-options .color-chip');
+                    
+                    let activeStorageOffset = 0;
+                    let activeColorOffset = 0;
+                    
+                    // Initialize first active chips
+                    storageChips.forEach(chip => { if(chip.classList.contains('active')) activeStorageOffset = parseInt(chip.getAttribute('data-offset')); });
+                    colorChips.forEach(chip => { if(chip.classList.contains('active')) activeColorOffset = parseInt(chip.getAttribute('data-offset')); });
+
+                    const updatePrices = () => {
+                        const currentUSD = basePrice + activeStorageOffset + activeColorOffset;
+                        const current = currentUSD * rate;
+                        const resale = current * 0.73; // ~73% resale value
+                        const drop = current * 0.27;
+                        
+                        document.getElementById('current-price-val').innerText = symbol + current.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                        document.getElementById('resale-price-val').innerText = symbol + resale.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                        document.getElementById('future-drop-val').innerText = '-' + symbol + drop.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                    };
+                    
+                    storageChips.forEach(chip => {
+                        chip.addEventListener('click', () => {
+                            storageChips.forEach(c => c.classList.remove('active'));
+                            chip.classList.add('active');
+                            activeStorageOffset = parseInt(chip.getAttribute('data-offset'));
+                            updatePrices();
+                        });
+                    });
+                    
+                    colorChips.forEach(chip => {
+                        chip.addEventListener('click', () => {
+                            colorChips.forEach(c => c.classList.remove('active'));
+                            chip.classList.add('active');
+                            activeColorOffset = parseInt(chip.getAttribute('data-offset'));
+                            updatePrices();
+                        });
+                    });
+                    
+                    updatePrices(); // Initial render
+                });
+            </script>
+            {% endif %}
+
+            <!-- Tracked Products List -->
+            <div class="glass-panel products-list-panel">
+                <div class="panel-header">
+                    <h2>
+                        {% if is_admin %}
+                        📁 Global Tracked Products <span class="badge-count">{{ tracked_products|length }}</span>
+                        {% else %}
+                        📦 Your Tracked Products <span class="badge-count">{{ tracked_products|length }}</span>
+                        {% endif %}
+                    </h2>
+                    <span class="live-indicator">
+                        <span class="dot"></span> Live Tracking
+                    </span>
+                </div>
+                
+                {% if tracked_products %}
+                <div class="table-responsive">
+                    <table class="premium-table">
+                        <thead>
+                            <tr>
+                                <th>Product Details</th>
+                                <th>Category</th>
+                                <th>Tracking Price</th>
+                                <th>Date Added</th>
+                                {% if is_admin %}
+                                <th>Tracked By</th>
+                                {% endif %}
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in tracked_products %}
+                            <tr>
+                                <td>
+                                    <div class="product-cell">
+                                        {% if product.image_url %}
+                                        <img src="{{ product.image_url }}" alt="{{ product.title }}" class="product-cell-thumb" onclick="window.location.href='/product/{{ product.id }}'">
+                                        {% endif %}
+                                        <div class="product-info">
+                                            <span class="product-title clickable-title" onclick="window.location.href='/product/{{ product.id }}'">{{ product.title }}</span>
+                                            <a href="{{ product.url }}" target="_blank" class="product-link">
+                                                View Source 
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="category-tag tag-{{ product.category }}">
+                                        {{ product.category|capitalize }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="price-val">{{ product.current_price | format_price }}</span>
+                                </td>
+                                <td>
+                                    <span class="date-val">{{ product.date_added.strftime('%b %d, %Y') }}</span>
+                                </td>
+                                {% if is_admin %}
+                                <td>
+                                    <span class="user-tag">👤 {{ product.user.username }}</span>
+                                </td>
+                                {% endif %}
+                                <td>
+                                    <div class="flex gap-2">
+                                        <a href="/product/{{ product.id }}/history" class="btn-action-analytics" title="View Price Analytics & Trends">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                                        </a>
+                                        <a href="/delete-product/{{ product.id }}" class="btn-delete" title="Stop tracking this item">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">🔍</div>
+                    <p>No products are currently being tracked.</p>
+                    <p class="empty-sub">Paste a product URL above to start monitoring prices!</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="glass-panel chart-panel">
+                <div class="panel-header">
+                    <h2>Recent Price Drops</h2>
+                    <span class="live-indicator">
+                        <span class="dot"></span> Live
+                    </span>
+                </div>
+                <div id="price-chart"></div>
+            </div>
+
+            <div class="glass-panel ai-panel">
+                <div class="ai-header">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"></path><path d="M12 18v4"></path><path d="M4.93 4.93l2.83 2.83"></path><path d="M16.24 16.24l2.83 2.83"></path><path d="M2 12h4"></path><path d="M18 12h4"></path><path d="M4.93 19.07l2.83-2.83"></path><path d="M16.24 7.76l2.83-2.83"></path></svg>
+                    <h2>✨ DropSense AI Insights</h2>
+                </div>
+                <div class="ai-content">
+                    <div class="ai-item">
+                        <div class="ai-icon trend-up">📈</div>
+                        <div class="ai-text">
+                            <strong>Market Trend:</strong> Demand is currently growing rapidly in this category. Market volume is up 12% this week.
+                        </div>
+                    </div>
+                    <div class="ai-item">
+                        <div class="ai-icon prediction">🔮</div>
+                        <div class="ai-text">
+                            <strong>Future Prediction:</strong> Our models predict a high probability of a price <span class="text-red">increase</span> in the coming days due to low stock.
+                        </div>
+                    </div>
+                    <div class="ai-item highlight-item">
+                        <div class="ai-icon action">⚡</div>
+                        <div class="ai-text">
+                            <strong>Action Recommended:</strong> Buy it before <strong>tomorrow</strong>, as the price will most probably increase after that day.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        {% else %}
+        <main class="main-content login-layout">
+            <div class="glass-panel login-panel" id="login-panel">
+                <h2>Login to DropSense</h2>
+                <p class="login-sub">Welcome back! Please enter your details.</p>
+                
+                {% if error %}
+                <div class="alert alert-error">{{ error }}</div>
+                {% endif %}
+                {% if success %}
+                <div class="alert alert-success">{{ success }}</div>
+                {% endif %}
+
+                <form method="POST" class="auth-form">
+                    <input type="hidden" name="login" value="1">
+                    <div class="input-group login-input">
+                        <input type="text" name="username" placeholder="Username" required autocomplete="off">
+                    </div>
+                    <div class="input-group login-input">
+                        <input type="password" name="password" placeholder="Password" required>
+                    </div>
+                    <button type="submit" class="btn-track btn-login">
+                        <span>Sign In</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+                    </button>
+                </form>
+                <div class="login-footer" style="display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+                    <a href="#" onclick="document.getElementById('login-panel').style.display='none'; document.getElementById('reset-panel').style.display='block'; return false;" class="link">Forgot Password?</a>
+                    <a href="#" onclick="document.getElementById('login-panel').style.display='none'; document.getElementById('register-panel').style.display='block'; return false;" class="link">Create Account</a>
+                </div>
+            </div>
+
+            <!-- Registration Panel -->
+            <div class="glass-panel login-panel" id="register-panel" style="display: none;">
+                <h2>Register Account</h2>
+                <p class="login-sub">Enter an Email and Username to get started.</p>
+                
+                {% if error %}
+                <div class="alert alert-error">{{ error }}</div>
+                {% endif %}
+                {% if success %}
+                <div class="alert alert-success">{{ success }}</div>
+                {% endif %}
+
+                <form method="POST" class="auth-form">
+                    <input type="hidden" name="register" value="1">
+                    <div class="input-group login-input">
+                        <input type="text" name="username" placeholder="Choose Username" required autocomplete="off">
+                    </div>
+                    <div class="input-group login-input">
+                        <input type="email" name="email" placeholder="Your Email Address" required autocomplete="off">
+                    </div>
+                    <div class="input-group login-input">
+                        <input type="password" name="password" placeholder="Create Password" required>
+                    </div>
+                    <button type="submit" class="btn-track btn-login">
+                        <span>Sign Up</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="16" y1="11" x2="22" y2="11"></line></svg>
+                    </button>
+                </form>
+                <div class="login-footer">
+                    <a href="#" onclick="document.getElementById('register-panel').style.display='none'; document.getElementById('login-panel').style.display='block'; return false;" class="link">Back to Sign In</a>
+                </div>
+            </div>
+
+            <!-- Reset Password Panel -->
+            <div class="glass-panel login-panel" id="reset-panel" style="display: none;">
+                <h2>Reset Password</h2>
+                <p class="login-sub">Create a new password for your account.</p>
+                
+                <form method="POST" class="auth-form">
+                    <input type="hidden" name="reset_password" value="1">
+                    <div class="input-group login-input">
+                        <input type="text" name="reset_username" placeholder="Username" required autocomplete="off">
+                    </div>
+                    <div class="input-group login-input">
+                        <input type="password" name="new_password" placeholder="New Password" required>
+                    </div>
+                    <button type="submit" class="btn-track btn-login">
+                        <span>Change Password</span>
+                    </button>
+                </form>
+                <div class="login-footer">
+                    <a href="#" onclick="document.getElementById('reset-panel').style.display='none'; document.getElementById('login-panel').style.display='block'; return false;" class="link">Back to Login</a>
+                </div>
+            </div>
+        </main>
+        {% endif %}
+    </div>
+
+    <!-- ApexCharts -->
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script>
+        // Dummy data mimicking a price drop over time
+        const activeCurrency = "{{ session.get('currency', 'USD') }}";
+        const rates = {
+            "USD": ["$", 1.0],
+            "INR": ["₹", 83.0],
+            "EUR": ["€", 0.92],
+            "GBP": ["£", 0.79]
+        };
+        const [symbol, rate] = rates[activeCurrency] || ["$", 1.0];
+
+        const basePrices = [1299, 1299, 1250, 1250, 1199, 1150, 1150, 1099, 999];
+        const convertedPrices = basePrices.map(p => Math.round(p * rate));
+
+        const options = {
+            series: [{
+                name: 'Price',
+                data: convertedPrices
+            }],
+            chart: {
+                type: 'area',
+                height: 350,
+                fontFamily: 'Outfit, sans-serif',
+                toolbar: {
+                    show: false
+                },
+                animations: {
+                    enabled: true,
+                    easing: 'easeinout',
+                    speed: 800,
+                    animateGradually: {
+                        enabled: true,
+                        delay: 150
+                    },
+                    dynamicAnimation: {
+                        enabled: true,
+                        speed: 350
+                    }
+                }
+            },
+            colors: ['#8b5cf6'],
+            fill: {
+                type: 'gradient',
+                gradient: {
+                    shadeIntensity: 1,
+                    opacityFrom: 0.7,
+                    opacityTo: 0.1,
+                    stops: [0, 90, 100]
+                }
+            },
+            dataLabels: {
+                enabled: false
+            },
+            stroke: {
+                curve: 'smooth',
+                width: 3
+            },
+            xaxis: {
+                categories: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Today'],
+                axisBorder: {
+                    show: false
+                },
+                axisTicks: {
+                    show: false
+                },
+                labels: {
+                    style: {
+                        colors: '#94a3b8'
+                    }
+                }
+            },
+            yaxis: {
+                labels: {
+                    formatter: function (value) {
+                        return symbol + value.toLocaleString();
+                    },
+                    style: {
+                        colors: '#94a3b8'
+                    }
+                }
+            },
+            grid: {
+                borderColor: 'rgba(255, 255, 255, 0.05)',
+                strokeDashArray: 4,
+                yaxis: {
+                    lines: {
+                        show: true
+                    }
+                }
+            },
+            theme: {
+                mode: 'dark'
+            },
+            tooltip: {
+                theme: 'dark',
+                y: {
+                    formatter: function (val) {
+                        return symbol + val.toLocaleString();
+                    }
+                }
+            }
+        };
+
+        const chart = new ApexCharts(document.querySelector("#price-chart"), options);
+        chart.render();
+
+        // Handle registration error screen retention
+        {% if error and ("Email" in error or "registered" in error or "fill" in error or "Account" in error) %}
+        document.addEventListener("DOMContentLoaded", () => {
+            const loginPanel = document.getElementById('login-panel');
+            const registerPanel = document.getElementById('register-panel');
+            if (loginPanel && registerPanel) {
+                loginPanel.style.display = 'none';
+                registerPanel.style.display = 'block';
+            }
+        });
+        {% endif %}
+
+        // Splash Screen Logic
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const splashScreen = document.getElementById('splash-screen');
+                splashScreen.style.opacity = '0';
+                setTimeout(() => {
+                    splashScreen.style.display = 'none';
+                }, 500); // Wait for transition to finish
+            }, 1500); // Show splash for 1.5 seconds
+        });
+    </script>
+</body>
+</html>
